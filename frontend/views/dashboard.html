@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FraudGuard — My Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { min-height: 100vh; padding-bottom: 60px; }
+
+    /* ── Navbar ─────────────────────────────────────────── */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(6,8,16,0.95);
+      border-bottom: 1px solid var(--border-dim);
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+      backdrop-filter: blur(20px);
+    }
+    .nav-brand { display: flex; align-items: center; gap: 10px; }
+    .nav-brand .icon { font-size: 22px; }
+    .nav-brand .name { font-family: var(--font-display); font-size: 16px; color: #fff; }
+    .nav-brand .name span { color: var(--accent-cyan); }
+    .nav-right { display: flex; align-items: center; gap: 16px; }
+    .nav-user {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 40px;
+      font-size: 12px;
+    }
+    .nav-user .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #0066ff, #00e5ff);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-family: var(--font-display); font-weight: 700; color: #fff;
+    }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; position: relative; z-index: 1; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 24px; color: #fff; margin-bottom: 4px; }
+    .page-header p  { color: var(--text-secondary); font-size: 12px; }
+
+    /* ── Stats Grid ─────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    /* ── Main Grid ──────────────────────────────────────── */
+    .main-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Section Headers ────────────────────────────────── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .section-header h3 {
+      font-size: 13px; font-family: var(--font-display);
+      letter-spacing: 0.08em; color: var(--text-primary);
+    }
+
+    /* ── Login Event Row ────────────────────────────────── */
+    .event-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0,229,255,0.04);
+      transition: var(--transition);
+    }
+    .event-row:last-child { border-bottom: none; }
+    .event-row:hover { padding-left: 4px; }
+    .event-icon {
+      width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .event-icon.success { background: rgba(0,255,136,0.1); }
+    .event-icon.failed  { background: rgba(255,45,85,0.1); }
+    .event-icon.suspicious { background: rgba(255,149,0,0.1); }
+    .event-main { flex: 1; min-width: 0; }
+    .event-main .ev-title { font-size: 12px; color: var(--text-primary); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .event-main .ev-sub   { font-size: 10px; color: var(--text-secondary); }
+    .event-right { text-align: right; flex-shrink: 0; }
+    .event-right .ev-time  { font-size: 10px; color: var(--text-dim); }
+
+    /* ── Alerts Sidebar ─────────────────────────────────── */
+    .alert-item {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid;
+      margin-bottom: 10px;
+      transition: var(--transition);
+    }
+    .alert-item:last-child { margin-bottom: 0; }
+    .alert-item.critical { background: rgba(255,45,85,0.06);  border-color: rgba(255,45,85,0.2); }
+    .alert-item.high     { background: rgba(255,107,53,0.06); border-color: rgba(255,107,53,0.2); }
+    .alert-item.medium   { background: rgba(255,149,0,0.06);  border-color: rgba(255,149,0,0.2); }
+    .alert-item.low      { background: rgba(255,215,0,0.06);  border-color: rgba(255,215,0,0.2); }
+    .alert-item .al-type { font-family: var(--font-display); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .alert-item .al-desc { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; line-height: 1.5; }
+    .alert-item .al-time { font-size: 10px; color: var(--text-dim); }
+
+    /* ── Empty State ────────────────────────────────────── */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); }
+    .empty-state .es-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 12px; }
+
+    /* ── Logout ─────────────────────────────────────────── */
+    .btn-logout {
+      padding: 7px 14px;
+      background: rgba(255,45,85,0.1);
+      border: 1px solid rgba(255,45,85,0.2);
+      border-radius: var(--radius-sm);
+      color: var(--accent-red);
+      font-family: var(--font-display);
+      font-size: 10px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-logout:hover { background: rgba(255,45,85,0.2); }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="icon">🛡️</span>
+      <span class="name">Fraud<span>Guard</span></span>
+    </div>
+    <div class="nav-right">
+      <div class="nav-user">
+        <div class="avatar" id="navAvatar">?</div>
+        <span id="navUsername">Loading...</span>
+        <span class="status-dot online"></span>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">Sign Out</button>
+    </div>
+  </nav>
+
+  <div class="container page-enter">
+    <div class="page-header">
+      <h1>Security Dashboard</h1>
+      <p>Monitor your account's login activity and security status</p>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card" style="--accent-line:var(--accent-cyan); --icon-bg:rgba(0,229,255,0.1); --icon-border:rgba(0,229,255,0.2)">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Total Logins</div>
+      </div>
+      <div class="stat-card" style="--accent-line:var(--accent-red); --icon-bg:rgba(255,45,85,0.1); --icon-border:rgba(255,45,85,0.2)">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value" id="stat-suspicious">—</div>
+        <div class="stat-label">Suspicious</div>
+      </div>
+      <div class="stat-card" style="--accent-line:var(--accent-green); --icon-bg:rgba(0,255,136,0.1); --icon-border:rgba(0,255,136,0.2)">
+        <div class="stat-icon">🛡️</div>
+        <div class="stat-value" id="stat-score">—</div>
+        <div class="stat-label">Avg Risk Score</div>
+      </div>
+      <div class="stat-card" style="--accent-line:var(--accent-orange); --icon-bg:rgba(255,149,0,0.1); --icon-border:rgba(255,149,0,0.2)">
+        <div class="stat-icon">📍</div>
+        <div class="stat-value" id="stat-location">—</div>
+        <div class="stat-label">Last Location</div>
+        <div class="stat-label" id="stat-location-city" style="margin-top:2px;font-size:9px;color:var(--text-dim)"></div>
+      </div>
+    </div>
+
+    <!-- Main content grid -->
+    <div class="main-grid">
+      <!-- Login History -->
+      <div class="card">
+        <div class="section-header">
+          <h3>📋 Login History</h3>
+          <span id="historyCount" style="font-size:10px;color:var(--text-dim)"></span>
+        </div>
+        <div id="loginHistory">
+          <div class="empty-state"><div class="es-icon">⏳</div><p>Loading history...</p></div>
+        </div>
+      </div>
+
+      <!-- Security Alerts Sidebar -->
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-header">
+            <h3>🚨 Security Alerts</h3>
+          </div>
+          <div id="alertsList">
+            <div class="empty-state"><div class="es-icon">⏳</div><p>Loading...</p></div>
+          </div>
+        </div>
+
+        <!-- Current Session Card -->
+        <div class="card" id="sessionCard">
+          <h3 style="font-size:13px;font-family:var(--font-display);margin-bottom:16px;">🖥️ Current Session</h3>
+          <div id="sessionInfo">
+            <div class="empty-state"><div class="es-icon">⏳</div><p>Loading...</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    Auth.requireAuth();
+
+    const user = Auth.getUser();
+    if (user) {
+      document.getElementById('navUsername').textContent = user.username;
+      document.getElementById('navAvatar').textContent   = user.username[0].toUpperCase();
+    }
+
+    // ── Render login history ──────────────────────────────
+    function renderHistory(events) {
+      const el = document.getElementById('loginHistory');
+      if (!events.length) {
+        el.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><p>No login history yet.</p></div>';
+        return;
+      }
+      document.getElementById('historyCount').textContent = `${events.length} records`;
+
+      el.innerHTML = events.slice(0, 20).map(e => {
+        const isOK   = e.status === 'success';
+        const isFail = e.status === 'failed' || e.status === 'blocked';
+        const iconClass = e.isSuspicious ? 'suspicious' : isOK ? 'success' : 'failed';
+        const icon      = e.isSuspicious ? '⚠️' : isOK ? '✓' : '✕';
+        const flag      = flagEmoji(e.location?.countryCode || '');
+
+        return `<div class="event-row">
+          <div class="event-icon ${iconClass}">${icon}</div>
+          <div class="event-main">
+            <div class="ev-title">${flag} ${e.location?.city || 'Unknown'}, ${e.location?.country || 'Unknown'}</div>
+            <div class="ev-sub">${deviceIcon(e.device?.deviceType)} ${e.device?.browser || 'Unknown'} · ${e.ipAddress} · ${e.attemptCount > 1 ? `${e.attemptCount} attempts` : '1 attempt'}</div>
+          </div>
+          <div class="event-right">
+            ${Risk.badge(e.fraudScore)}
+            <div class="ev-time" style="margin-top:4px">${TimeUtil.timeAgo(e.loginTime)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Update stats
+      const total       = events.length;
+      const suspicious  = events.filter(e => e.isSuspicious).length;
+      const avgScore    = total > 0 ? Math.round(events.reduce((a,e) => a + (e.fraudScore||0), 0) / total) : 0;
+      const lastEvent   = events[0];
+
+      animateCounter(document.getElementById('stat-total'),     total);
+      animateCounter(document.getElementById('stat-suspicious'), suspicious);
+      animateCounter(document.getElementById('stat-score'),      avgScore);
+      if (lastEvent?.location) {
+        document.getElementById('stat-location').textContent = flagEmoji(lastEvent.location.countryCode) || '🌐';
+        document.getElementById('stat-location-city').textContent = lastEvent.location.city || '';
+      }
+    }
+
+    // ── Render alerts ─────────────────────────────────────
+    function renderAlerts(alerts) {
+      const el = document.getElementById('alertsList');
+      if (!alerts.length) {
+        el.innerHTML = '<div class="empty-state"><div class="es-icon">✅</div><p>No alerts. Your account looks clean!</p></div>';
+        return;
+      }
+      el.innerHTML = alerts.slice(0, 5).map(a => {
+        const level = Risk.getLevel(a.fraudScore || 0);
+        const colors = { critical:'#ff2d55', high:'#ff6b35', medium:'#ff9500', low:'#ffd700', safe:'#00ff88' };
+        return `<div class="alert-item ${level}">
+          <div class="al-type" style="color:${colors[level]}">${a.alertType?.replace(/_/g,' ') || 'ALERT'}</div>
+          <div class="al-desc">${a.description || a.title}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            ${Risk.badge(a.fraudScore || 0)}
+            <span class="al-time">${TimeUtil.timeAgo(a.createdAt)}</span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ── Render session info ───────────────────────────────
+    function renderSession() {
+      const ua = navigator.userAgent;
+      const si = document.getElementById('sessionInfo');
+      si.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;">
+            <span class="text-label" style="font-size:10px">Browser</span>
+            <span style="font-size:11px;color:var(--text-primary)">${/Chrome/.test(ua)?'Chrome':/Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Unknown'}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span class="text-label" style="font-size:10px">Platform</span>
+            <span style="font-size:11px;color:var(--text-primary)">${/Win/.test(ua)?'Windows':/Mac/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Unknown'}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span class="text-label" style="font-size:10px">Logged In</span>
+            <span style="font-size:11px;color:var(--accent-green)"><span class="status-dot online"></span>Active</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span class="text-label" style="font-size:10px">Role</span>
+            <span style="font-size:11px;color:var(--accent-cyan)">${user?.role?.toUpperCase() || 'USER'}</span>
+          </div>
+        </div>
+        ${user?.role === 'admin' ? `<div style="margin-top:16px;"><a href="/admin" class="btn btn-primary btn-sm btn-block" style="text-decoration:none">→ Admin Dashboard</a></div>` : ''}
+      `;
+    }
+
+    // ── Load data ─────────────────────────────────────────
+    async function loadData() {
+      const [histRes, alertRes] = await Promise.all([
+        Api.get('/login/history'),
+        Api.get('/alerts'),
+      ]);
+
+      if (histRes.ok)  renderHistory(histRes.data.events || []);
+      if (alertRes.ok) renderAlerts(alertRes.data.alerts || []);
+      renderSession();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

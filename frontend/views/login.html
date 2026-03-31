@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FraudGuard — Secure Login</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* ── Login Page Specific ─────────────────────────────── */
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+    .login-layout {
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      width: 100%;
+      max-width: 1100px;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Left — Visual Panel */
+    .login-visual {
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-visual::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 30% 50%, rgba(0,102,255,0.15) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 20%, rgba(0,229,255,0.08) 0%, transparent 50%);
+    }
+    .visual-brand {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 60px;
+    }
+    .brand-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #0066ff, #00e5ff);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 30px rgba(0,102,255,0.4);
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 20px; font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.1em;
+    }
+    .brand-name span { color: var(--accent-cyan); }
+
+    .visual-headline {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .visual-headline .line-accent { color: var(--accent-cyan); }
+
+    .visual-desc {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.7;
+      max-width: 380px;
+      margin-bottom: 48px;
+    }
+
+    /* Feature list */
+    .feature-list { display: flex; flex-direction: column; gap: 16px; }
+    .feature-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 18px;
+      background: rgba(0,229,255,0.04);
+      border: 1px solid rgba(0,229,255,0.08);
+      border-radius: var(--radius-md);
+      transition: var(--transition);
+    }
+    .feature-item:hover { background: rgba(0,229,255,0.08); border-color: var(--border-glow); }
+    .feature-item .fi-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .feature-item .fi-text strong { display: block; font-size: 12px; color: var(--text-primary); font-family: var(--font-display); margin-bottom: 2px; }
+    .feature-item .fi-text span   { font-size: 11px; color: var(--text-secondary); }
+
+    /* Animated hexagons */
+    .hex-bg {
+      position: absolute; right: -20px; top: 50%;
+      transform: translateY(-50%);
+      display: grid; grid-template-columns: repeat(3, 80px); gap: 8px;
+      opacity: 0.06;
+      pointer-events: none;
+    }
+    .hex { width: 80px; height: 92px; background: var(--accent-cyan); clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); animation: hexFloat 4s ease-in-out infinite; }
+    .hex:nth-child(2) { animation-delay: 0.5s; }
+    .hex:nth-child(3) { animation-delay: 1s; }
+    .hex:nth-child(4) { animation-delay: 1.5s; }
+    .hex:nth-child(5) { animation-delay: 0.8s; }
+    .hex:nth-child(6) { animation-delay: 1.3s; }
+    .hex:nth-child(7) { animation-delay: 0.3s; }
+    .hex:nth-child(8) { animation-delay: 1.8s; }
+    .hex:nth-child(9) { animation-delay: 0.7s; }
+    @keyframes hexFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+    /* Right — Form Panel */
+    .login-panel {
+      background: rgba(10,13,26,0.95);
+      border-left: 1px solid var(--border-dim);
+      padding: 0 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100vh;
+      backdrop-filter: blur(20px);
+    }
+
+    .panel-header { margin-bottom: 36px; }
+    .panel-header h2 {
+      font-size: 22px; font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .panel-header p { color: var(--text-secondary); font-size: 12px; }
+
+    /* Divider */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0; color: var(--text-dim); font-size: 11px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: var(--border-dim);
+    }
+
+    /* Security indicators */
+    .security-row {
+      display: flex; gap: 8px; margin-top: 28px;
+    }
+    .sec-badge {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px;
+      border: 1px solid var(--border-dim);
+      border-radius: 20px;
+      font-size: 10px; color: var(--text-dim);
+      font-family: var(--font-display);
+    }
+    .sec-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--risk-safe); animation: dotPulse 2s infinite; }
+
+    /* Live threat ticker */
+    .threat-ticker {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(6,8,16,0.95);
+      border-top: 1px solid rgba(255,45,85,0.2);
+      padding: 8px 24px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 11px; color: var(--text-secondary);
+      overflow: hidden; z-index: 10;
+    }
+    .ticker-label {
+      font-family: var(--font-display); font-size: 9px;
+      color: var(--accent-red); letter-spacing: 0.15em;
+      white-space: nowrap;
+      padding: 3px 8px;
+      border: 1px solid rgba(255,45,85,0.3);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .ticker-content { overflow: hidden; flex: 1; }
+    .ticker-scroll { white-space: nowrap; animation: tickerMove 30s linear infinite; }
+    @keyframes tickerMove { from{transform:translateX(100vw)} to{transform:translateX(-100%)} }
+
+    @media (max-width: 768px) {
+      .login-layout { grid-template-columns: 1fr; }
+      .login-visual  { display: none; }
+      .login-panel   { border: none; padding: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="login-layout page-enter">
+    <!-- ── Left Visual Panel ───────────────────────────── -->
+    <div class="login-visual">
+      <div class="visual-brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div class="brand-name">Fraud<span>Guard</span></div>
+          <div style="font-size:10px;color:var(--text-dim);letter-spacing:0.1em">DETECTION SYSTEM v2.0</div>
+        </div>
+      </div>
+
+      <h1 class="visual-headline glitch" data-text="Intelligent&#10;Fraud&#10;Detection">
+        Intelligent<br><span class="line-accent">Fraud</span><br>Detection
+      </h1>
+      <p class="visual-desc">
+        Real-time behavioral analysis powered by multi-layer fraud detection — protecting every login with AI-driven risk scoring and adaptive authentication.
+      </p>
+
+      <div class="feature-list">
+        <div class="feature-item">
+          <div class="fi-icon" style="background:rgba(0,229,255,0.1)">🧠</div>
+          <div class="fi-text">
+            <strong>Behavioral Analysis</strong>
+            <span>Pattern-based anomaly detection on every login</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="fi-icon" style="background:rgba(255,45,85,0.1)">📍</div>
+          <div class="fi-text">
+            <strong>Geo-Location Tracking</strong>
+            <span>Detects logins from new countries or cities</span>
+          </div>
+        </div>
+        <div class="feature-item">
+          <div class="fi-icon" style="background:rgba(0,255,136,0.1)">🔐</div>
+          <div class="fi-text">
+            <strong>Adaptive OTP Verification</strong>
+            <span>Auto-triggered on high-risk login attempts</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decorative hex background -->
+      <div class="hex-bg">
+        <div class="hex"></div><div class="hex"></div><div class="hex"></div>
+        <div class="hex"></div><div class="hex"></div><div class="hex"></div>
+        <div class="hex"></div><div class="hex"></div><div class="hex"></div>
+      </div>
+    </div>
+
+    <!-- ── Right Form Panel ────────────────────────────── -->
+    <div class="login-panel">
+      <div class="panel-header">
+        <h2>Access Terminal</h2>
+        <p>Enter your credentials to authenticate</p>
+      </div>
+
+      <!-- Alert Banner (shown on error) -->
+      <div id="alert-area"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label class="form-label">Username or Email</label>
+          <div class="input-wrapper">
+            <input type="text" class="form-control" name="username" id="username"
+              placeholder="Enter username or email" autocomplete="username">
+          </div>
+          <div class="form-error" data-error="username"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrapper">
+            <input type="password" class="form-control" name="password" id="password"
+              placeholder="Enter your password" autocomplete="current-password">
+            <button type="button" class="input-icon" id="togglePwd" title="Toggle password">👁</button>
+          </div>
+          <div class="form-error" data-error="password"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+          <a href="#" style="font-size:11px;color:var(--text-label)">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginBtn">
+          <div class="spinner"></div>
+          <span class="btn-text">Authenticate</span>
+        </button>
+
+        <div class="divider">or</div>
+
+        <a href="/register" class="btn btn-ghost btn-block" style="text-decoration:none;">
+          Create New Account
+        </a>
+      </form>
+
+      <div class="security-row">
+        <div class="sec-badge"><span class="dot"></span>256-bit SSL</div>
+        <div class="sec-badge"><span class="dot"></span>Fraud Monitored</div>
+        <div class="sec-badge"><span class="dot"></span>OTP Protected</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Threat Ticker -->
+  <div class="threat-ticker">
+    <span class="ticker-label">⚡ LIVE ALERTS</span>
+    <div class="ticker-content">
+      <span class="ticker-scroll" id="tickerText">Loading threat intelligence...</span>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Redirect if already logged in
+    Auth.requireGuest();
+
+    // ── Live ticker ────────────────────────────────────────
+    const tickerItems = [
+      '🚨 Brute force attempt blocked from 185.220.101.x',
+      '⚠️  New country login flagged: Russia → India',
+      '🔐 OTP verification triggered for user@example.com',
+      '📍 Geo-anomaly detected: login from 3 countries in 2 hours',
+      '🛡️ Rate limit activated: 47 failed attempts/min from 103.21.x.x',
+      '✓ Risk score: 12/100 — Normal login pattern confirmed',
+      '⚠️  Unusual hour login: 3:42 AM — score elevated to 58/100',
+      '🚨 Account locked: 10 failed attempts — user blocked for 30min',
+    ];
+    document.getElementById('tickerText').textContent = tickerItems.join('   ·   ');
+
+    // ── Toggle password ────────────────────────────────────
+    document.getElementById('togglePwd').addEventListener('click', () => {
+      const pwd = document.getElementById('password');
+      const btn = document.getElementById('togglePwd');
+      const isText = pwd.type === 'text';
+      pwd.type = isText ? 'password' : 'text';
+      btn.textContent = isText ? '👁' : '🙈';
+    });
+
+    // ── Login Form Submit ──────────────────────────────────
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+      const alertArea = document.getElementById('alert-area');
+      alertArea.innerHTML = '';
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      // Client-side validation
+      if (!username) { showError('username', 'Username or email is required'); return; }
+      if (!password)  { showError('password', 'Password is required'); return; }
+
+      const btn = document.getElementById('loginBtn');
+      setLoading(btn, true);
+
+      const { ok, data } = await Api.post('/auth/login', { username, password });
+      setLoading(btn, false);
+
+      if (!ok) {
+        // Show error alert
+        alertArea.innerHTML = `
+          <div class="alert-banner danger">
+            <span class="alert-icon">🚫</span>
+            <div class="alert-body">
+              <h4>${data.message || 'Authentication failed'}</h4>
+              ${data.attemptsLeft !== undefined
+                ? `<p>${data.attemptsLeft} attempts remaining before lockout.</p>` : ''}
+            </div>
+          </div>`;
+        return;
+      }
+
+      // OTP Required
+      if (data.requireOTP) {
+        localStorage.setItem('fg_otp_userId', data.userId);
+        localStorage.setItem('fg_otp_score', data.fraudScore);
+        localStorage.setItem('fg_otp_reasons', JSON.stringify(data.reasons || []));
+
+        alertArea.innerHTML = `
+          <div class="alert-banner warning">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-body">
+              <h4>Security Verification Required</h4>
+              <p>Risk score: <strong>${data.fraudScore}/100</strong> — OTP sent to your email.</p>
+            </div>
+          </div>`;
+
+        setTimeout(() => { window.location.href = '/otp'; }, 1500);
+        return;
+      }
+
+      // Success
+      Auth.setToken(data.token);
+      Auth.setUser(data.user);
+      Toast.success('Authentication successful. Welcome back!', 'Access Granted');
+
+      setTimeout(() => {
+        window.location.href = data.user.role === 'admin' ? '/admin' : '/dashboard';
+      }, 600);
+    });
+  </script>
+</body>
+</html>

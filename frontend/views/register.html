@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FraudGuard — Create Account</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 40px 20px; }
+    .register-wrap { width: 100%; max-width: 500px; position: relative; z-index: 1; }
+
+    .register-brand {
+      text-align: center; margin-bottom: 32px;
+    }
+    .register-brand .logo {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, #0066ff, #00e5ff);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin: 0 auto 12px;
+      box-shadow: 0 0 30px rgba(0,102,255,0.4);
+    }
+    .register-brand h1 {
+      font-size: 20px; color: #fff; margin-bottom: 4px;
+    }
+    .register-brand h1 span { color: var(--accent-cyan); }
+    .register-brand p { font-size: 11px; color: var(--text-dim); }
+
+    .register-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius-lg);
+      padding: 36px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .register-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-purple), transparent);
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* Password strength meter */
+    .strength-meter { margin-top: 8px; }
+    .strength-bar {
+      height: 3px; background: var(--border-dim); border-radius: 2px; overflow: hidden; margin-bottom: 4px;
+    }
+    .strength-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0; }
+    .strength-label { font-size: 10px; }
+
+    /* Terms */
+    .terms-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px; background: rgba(0,229,255,0.03); border-radius: var(--radius-sm);
+      border: 1px solid var(--border-dim); margin-bottom: 20px;
+    }
+    .terms-row input[type="checkbox"] { margin-top: 2px; accent-color: var(--accent-cyan); cursor: pointer; }
+    .terms-row label { font-size: 11px; color: var(--text-secondary); cursor: pointer; line-height: 1.5; }
+
+    @media (max-width: 540px) {
+      .register-card { padding: 28px 20px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="register-wrap page-enter">
+    <div class="register-brand">
+      <div class="logo">🛡️</div>
+      <h1>Fraud<span>Guard</span></h1>
+      <p>DETECTION SYSTEM — CREATE ACCOUNT</p>
+    </div>
+
+    <div class="register-card">
+      <div id="alert-area"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" name="username" id="username"
+              placeholder="cooluser123" autocomplete="username">
+            <div class="form-error" data-error="username"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-control" name="email" id="email"
+              placeholder="you@example.com" autocomplete="email">
+            <div class="form-error" data-error="email"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrapper">
+            <input type="password" class="form-control" name="password" id="password"
+              placeholder="Min. 8 characters" autocomplete="new-password">
+            <button type="button" class="input-icon" id="togglePwd">👁</button>
+          </div>
+          <div class="strength-meter">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <span class="strength-label" id="strengthLabel" style="color:var(--text-dim)">Enter a password</span>
+          </div>
+          <div class="form-error" data-error="password"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-wrapper">
+            <input type="password" class="form-control" name="confirmPassword" id="confirmPassword"
+              placeholder="Re-enter password" autocomplete="new-password">
+          </div>
+          <div class="form-error" data-error="confirmPassword"></div>
+        </div>
+
+        <div class="terms-row">
+          <input type="checkbox" id="terms" name="terms">
+          <label for="terms">
+            I agree to FraudGuard's security monitoring. My login activity will be analyzed for fraud detection purposes to protect my account.
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="registerBtn">
+          <div class="spinner"></div>
+          <span class="btn-text">Create Secure Account</span>
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:20px;">
+        <span style="font-size:11px;color:var(--text-dim)">Already have an account?</span>
+        <a href="/" style="font-size:11px;margin-left:6px;">Sign In →</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    Auth.requireGuest();
+
+    // Password strength meter
+    document.getElementById('password').addEventListener('input', function() {
+      const { score, label, color } = passwordStrength(this.value);
+      const fill  = document.getElementById('strengthFill');
+      const lbl   = document.getElementById('strengthLabel');
+      fill.style.width      = `${(score / 5) * 100}%`;
+      fill.style.background = color;
+      lbl.textContent = label;
+      lbl.style.color = color;
+    });
+
+    // Toggle password
+    document.getElementById('togglePwd').addEventListener('click', () => {
+      const pwd = document.getElementById('password');
+      const btn = document.getElementById('togglePwd');
+      const isText = pwd.type === 'text';
+      pwd.type = isText ? 'password' : 'text';
+      btn.textContent = isText ? '👁' : '🙈';
+    });
+
+    // Form submit
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+      const alertArea = document.getElementById('alert-area');
+      alertArea.innerHTML = '';
+
+      const username       = document.getElementById('username').value.trim();
+      const email          = document.getElementById('email').value.trim();
+      const password       = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const terms          = document.getElementById('terms').checked;
+
+      // Validation
+      let valid = true;
+      if (!username || username.length < 3) { showError('username', 'Username must be at least 3 characters'); valid = false; }
+      if (!email || !/^\S+@\S+\.\S+$/.test(email)) { showError('email', 'Enter a valid email address'); valid = false; }
+      if (!password || password.length < 8) { showError('password', 'Password must be at least 8 characters'); valid = false; }
+      if (password !== confirmPassword) { showError('confirmPassword', 'Passwords do not match'); valid = false; }
+      if (!terms) {
+        alertArea.innerHTML = `<div class="alert-banner warning"><span class="alert-icon">⚠️</span><div class="alert-body"><h4>Terms Required</h4><p>Please accept the security monitoring terms to continue.</p></div></div>`;
+        valid = false;
+      }
+      if (!valid) return;
+
+      const btn = document.getElementById('registerBtn');
+      setLoading(btn, true);
+      const { ok, data } = await Api.post('/auth/register', { username, email, password });
+      setLoading(btn, false);
+
+      if (!ok) {
+        alertArea.innerHTML = `<div class="alert-banner danger"><span class="alert-icon">🚫</span><div class="alert-body"><h4>Registration Failed</h4><p>${data.message || 'Please try again.'}</p></div></div>`;
+        return;
+      }
+
+      Auth.setToken(data.token);
+      Auth.setUser(data.user);
+      Toast.success('Account created! Welcome to FraudGuard.', 'Success');
+      setTimeout(() => { window.location.href = '/dashboard'; }, 800);
+    });
+  </script>
+</body>
+</html>

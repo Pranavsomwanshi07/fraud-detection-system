@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FraudGuard — OTP Verification</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .otp-wrap { width: 100%; max-width: 440px; position: relative; z-index: 1; text-align: center; }
+
+    .otp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius-lg);
+      padding: 44px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .otp-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-orange), var(--accent-red), transparent);
+    }
+
+    .otp-icon {
+      width: 72px; height: 72px;
+      background: rgba(255,149,0,0.1);
+      border: 2px solid rgba(255,149,0,0.3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 20px;
+      animation: pulseGlow 2s ease infinite;
+      --accent-cyan: #ff9500;
+    }
+
+    .otp-card h2 {
+      font-size: 20px; color: #fff; margin-bottom: 8px;
+    }
+    .otp-card p { color: var(--text-secondary); font-size: 12px; line-height: 1.7; margin-bottom: 0; }
+
+    /* Risk info box */
+    .risk-info {
+      background: rgba(255,149,0,0.06);
+      border: 1px solid rgba(255,149,0,0.2);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin: 20px 0;
+      text-align: left;
+    }
+    .risk-info h4 { font-size: 11px; color: var(--accent-orange); margin-bottom: 8px; font-family: var(--font-display); }
+    .risk-info .reason-item { font-size: 11px; color: var(--text-secondary); padding: 2px 0; }
+    .risk-info .reason-item::before { content: '▸ '; color: var(--accent-orange); }
+
+    /* Timer */
+    .otp-timer {
+      font-family: var(--font-display);
+      font-size: 13px;
+      margin-top: 16px;
+    }
+    .timer-value { color: var(--accent-cyan); }
+    .timer-value.urgent { color: var(--accent-red); animation: dotPulse 0.5s infinite; }
+
+    /* Resend link */
+    .resend-link {
+      font-size: 11px; color: var(--text-dim);
+      margin-top: 12px; display: block;
+    }
+    .resend-link a { color: var(--accent-cyan); pointer-events: none; opacity: 0.4; }
+    .resend-link a.active { pointer-events: all; opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="otp-wrap page-enter">
+    <!-- Back link -->
+    <div style="margin-bottom:20px;text-align:left;">
+      <a href="/" style="font-size:11px;color:var(--text-dim)">← Back to Login</a>
+    </div>
+
+    <div class="otp-card">
+      <div class="otp-icon">🔐</div>
+      <h2>Security Verification</h2>
+      <p>Suspicious activity detected on your account.<br>
+        Enter the 6-digit OTP sent to your email to continue.</p>
+
+      <!-- Risk info (populated by JS) -->
+      <div class="risk-info" id="riskInfo" style="display:none">
+        <h4>⚠ WHY WAS THIS TRIGGERED?</h4>
+        <div id="reasonsList"></div>
+        <div id="scoreBar" style="margin-top:10px;"></div>
+      </div>
+
+      <div id="alert-area"></div>
+
+      <!-- OTP input boxes -->
+      <div class="otp-inputs" id="otpInputs">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="0" autocomplete="one-time-code">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="1">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="2">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="3">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="4">
+        <input class="otp-digit" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]" data-index="5">
+      </div>
+
+      <!-- Timer -->
+      <div class="otp-timer">
+        Code expires in <span class="timer-value" id="timerValue">5:00</span>
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" id="verifyBtn" style="margin-top:20px" disabled>
+        <div class="spinner"></div>
+        <span class="btn-text">Verify & Continue</span>
+      </button>
+
+      <span class="resend-link">
+        Didn't receive it? <a href="#" id="resendLink" class="resend-link">Resend OTP (<span id="resendTimer">60</span>s)</a>
+      </span>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Guard: need userId stored from login attempt
+    const userId  = localStorage.getItem('fg_otp_userId');
+    const score   = parseInt(localStorage.getItem('fg_otp_score') || '0');
+    const reasons = JSON.parse(localStorage.getItem('fg_otp_reasons') || '[]');
+
+    if (!userId) { window.location.href = '/'; }
+
+    // Show risk info
+    if (score > 0) {
+      document.getElementById('riskInfo').style.display = 'block';
+      document.getElementById('reasonsList').innerHTML = reasons
+        .map(r => `<div class="reason-item">${r}</div>`).join('');
+      document.getElementById('scoreBar').innerHTML = Risk.bar(score);
+    }
+
+    // ── OTP Input Logic ───────────────────────────────────
+    const digits = [...document.querySelectorAll('.otp-digit')];
+
+    digits.forEach((input, i) => {
+      input.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/[^0-9]/g, '');
+        e.target.value = val;
+        if (val) e.target.classList.add('filled');
+        else     e.target.classList.remove('filled');
+        // Auto-advance
+        if (val && i < digits.length - 1) digits[i + 1].focus();
+        checkComplete();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !input.value && i > 0) {
+          digits[i - 1].focus();
+          digits[i - 1].value = '';
+          digits[i - 1].classList.remove('filled');
+        }
+        // Allow paste
+        if ((e.ctrlKey || e.metaKey) && e.key === 'v') return;
+      });
+
+      // Handle paste into first box
+      if (i === 0) {
+        input.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const pasted = e.clipboardData.getData('text').replace(/[^0-9]/g,'').slice(0,6);
+          pasted.split('').forEach((char, j) => {
+            if (digits[j]) {
+              digits[j].value = char;
+              digits[j].classList.add('filled');
+            }
+          });
+          if (pasted.length > 0) digits[Math.min(pasted.length, 5)].focus();
+          checkComplete();
+        });
+      }
+    });
+
+    function checkComplete() {
+      const otp = digits.map(d => d.value).join('');
+      document.getElementById('verifyBtn').disabled = otp.length !== 6;
+    }
+
+    function getOTP() { return digits.map(d => d.value).join(''); }
+
+    // ── Countdown Timer ───────────────────────────────────
+    let timeLeft   = 300; // 5 minutes
+    let resendLeft = 60;
+    const timerEl  = document.getElementById('timerValue');
+    const resendEl = document.getElementById('resendLink');
+    const resendTimerEl = document.getElementById('resendTimer');
+
+    const countdownInterval = setInterval(() => {
+      timeLeft--;
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      timerEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+      if (timeLeft <= 30) timerEl.classList.add('urgent');
+      if (timeLeft <= 0) {
+        clearInterval(countdownInterval);
+        timerEl.textContent = 'Expired';
+        document.getElementById('verifyBtn').disabled = true;
+        document.getElementById('alert-area').innerHTML = `
+          <div class="alert-banner danger">
+            <span class="alert-icon">⏱</span>
+            <div class="alert-body"><h4>OTP Expired</h4><p>Your code has expired. Please <a href="/">login again</a> to get a new code.</p></div>
+          </div>`;
+      }
+    }, 1000);
+
+    const resendInterval = setInterval(() => {
+      resendLeft--;
+      resendTimerEl.textContent = resendLeft;
+      if (resendLeft <= 0) {
+        clearInterval(resendInterval);
+        resendEl.classList.add('active');
+        resendEl.innerHTML = '<a href="#" id="resendLink" class="active" onclick="resendOTP()">Resend OTP</a>';
+      }
+    }, 1000);
+
+    async function resendOTP() {
+      Toast.info('A new OTP has been sent to your email.', 'OTP Resent');
+    }
+
+    // ── Verify Submit ─────────────────────────────────────
+    document.getElementById('verifyBtn').addEventListener('click', async () => {
+      const otp = getOTP();
+      if (otp.length !== 6) return;
+
+      const btn = document.getElementById('verifyBtn');
+      setLoading(btn, true);
+
+      const { ok, data } = await Api.post('/auth/verify-otp', { userId, otp });
+      setLoading(btn, false);
+
+      if (!ok) {
+        document.getElementById('alert-area').innerHTML = `
+          <div class="alert-banner danger">
+            <span class="alert-icon">🚫</span>
+            <div class="alert-body"><h4>Invalid OTP</h4><p>${data.message}</p></div>
+          </div>`;
+        // Shake animation
+        digits.forEach(d => {
+          d.classList.add('error'); d.value = ''; d.classList.remove('filled');
+          setTimeout(() => d.classList.remove('error'), 600);
+        });
+        digits[0].focus();
+        checkComplete();
+        return;
+      }
+
+      // Success
+      localStorage.removeItem('fg_otp_userId');
+      localStorage.removeItem('fg_otp_score');
+      localStorage.removeItem('fg_otp_reasons');
+      Auth.setToken(data.token);
+      Auth.setUser(data.user);
+      Toast.success('Verification successful!', 'Identity Confirmed');
+      clearInterval(countdownInterval);
+      setTimeout(() => { window.location.href = data.user?.role === 'admin' ? '/admin' : '/dashboard'; }, 600);
+    });
+
+    digits[0].focus();
+  </script>
+</body>
+</html>
